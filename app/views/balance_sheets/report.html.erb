@@ -48,6 +48,7 @@
     </div>
     <div class="card-body">
       <%= form_with(url: report_balance_sheet_path(@balance_sheet), method: :get, local: true, class: "row g-3 align-items-end") do %>
+        <%= hidden_field_tag :historical_start_date, @historical_start_date&.iso8601, id: nil %>
         <div class="col-md-6 col-lg-5">
           <%= label_tag :assets_conversion_factor, I18n.t("views.balance_sheets.report.assets_conversion.factor_label"), class: "form-label" %>
           <%= number_field_tag :assets_conversion_factor,
@@ -78,7 +79,7 @@
                       refresh_exchange_rates_path(base_currency: @assets_base_currency),
                       data: { turbo_method: :post },
                       class: "btn btn-warning" %>
-                <%= link_to I18n.t("views.balance_sheets.report.assets_conversion.reset"), report_balance_sheet_path(@balance_sheet), class: "btn btn-outline-secondary" %>
+                <%= link_to I18n.t("views.balance_sheets.report.assets_conversion.reset"), report_balance_sheet_path(@balance_sheet, historical_start_date: @historical_start_date&.iso8601), class: "btn btn-outline-secondary" %>
               </div>
             </div>
           </div>
@@ -250,20 +251,45 @@
   </div>
 <% end %>
 
-<% if @historical_chart_data && @historical_chart_data[:labels].length > 1 %>
-  <div class="row mb-4" data-controller="balance-sheet-historical-chart" data-balance-sheet-historical-chart-historical-data-value="<%= @historical_chart_data.to_json %>">
-    <div class="col-12">
-      <div class="card">
-        <div class="card-header">
-          <h5 class="mb-0"><%= I18n.t("views.balance_sheets.report.historical_behavior") %></h5>
-        </div>
-        <div class="card-body">
-          <canvas id="historicalLineChart" style="max-height: 400px;"></canvas>
-        </div>
+<div class="row mb-4" id="balance-sheet-history">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">
+        <h5 class="mb-0"><%= I18n.t("views.balance_sheets.report.historical_behavior") %></h5>
+      </div>
+      <div class="card-body">
+        <%= form_with(url: report_balance_sheet_path(@balance_sheet), method: :get, local: true, class: "row g-3 align-items-end mb-3") do %>
+          <% if @conversion_options_enabled %>
+            <%= hidden_field_tag :assets_conversion_factor, @assets_conversion_factor_input.presence, id: nil %>
+            <%= hidden_field_tag :assets_currency, @assets_currency, id: nil %>
+          <% end %>
+          <div class="col-md-6 col-lg-4">
+            <%= label_tag :historical_start_date, I18n.t("views.balance_sheets.report.history_filter.start_date"), class: "form-label" %>
+            <%= date_field_tag :historical_start_date, @historical_start_date&.iso8601,
+                  max: @balance_sheet.recorded_at.to_date.iso8601,
+                  class: "form-control", aria: { describedby: "history-filter-hint" } %>
+          </div>
+          <div class="col-md-6 col-lg-8 d-flex gap-2">
+            <%= submit_tag I18n.t("views.balance_sheets.report.history_filter.apply"), class: "btn btn-primary" %>
+            <%= link_to I18n.t("views.balance_sheets.report.history_filter.reset"),
+                  report_balance_sheet_path(@balance_sheet, assets_currency: @assets_currency, assets_conversion_factor: @assets_conversion_factor_input.presence),
+                  class: "btn btn-outline-secondary" %>
+          </div>
+          <div class="col-12">
+            <small class="text-muted" id="history-filter-hint"><%= I18n.t("views.balance_sheets.report.history_filter.hint") %></small>
+          </div>
+        <% end %>
+        <% if @historical_chart_data[:labels].length > 1 %>
+          <div data-controller="balance-sheet-historical-chart" data-balance-sheet-historical-chart-historical-data-value="<%= @historical_chart_data.to_json %>">
+            <canvas id="historicalLineChart" style="max-height: 400px;"></canvas>
+          </div>
+        <% else %>
+          <p class="text-muted mb-0"><%= I18n.t("views.balance_sheets.report.history_filter.insufficient_data") %></p>
+        <% end %>
       </div>
     </div>
   </div>
-<% end %>
+</div>
 
 <div class="row">
   <div class="col-md-6">

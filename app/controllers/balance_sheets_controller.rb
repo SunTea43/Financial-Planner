@@ -61,6 +61,7 @@ class BalanceSheetsController < ApplicationController
     @assets_conversion_factor = @conversion_options_enabled ? resolve_assets_conversion_factor : BigDecimal("1")
     @assets_chart_data = prepare_assets_chart_data
     @liabilities_chart_data = prepare_liabilities_chart_data
+    @historical_start_date = parse_historical_start_date
     @historical_chart_data = prepare_historical_chart_data
 
     respond_to do |format|
@@ -205,12 +206,30 @@ class BalanceSheetsController < ApplicationController
     }
   end
 
+  def parse_historical_start_date
+    return nil if params[:historical_start_date].blank?
+
+    date = Date.iso8601(params[:historical_start_date].to_s)
+    return date if date <= @balance_sheet.recorded_at.to_date
+
+    flash.now[:alert] = I18n.t("views.balance_sheets.report.history_filter.invalid_date")
+    nil
+  rescue Date::Error
+    flash.now[:alert] = I18n.t("views.balance_sheets.report.history_filter.invalid_date")
+    nil
+  end
+
   def prepare_historical_chart_data
-    # Obtener todos los balance sheets históricos del usuario para la cuenta actual, ordenados por fecha
     historical_sheets = current_user.balance_sheets
-                                     .by_account(@balance_sheet.account_id)
-                                     .order(recorded_at: :asc)
-                                     .last(12) # Últimos 12 registros para mantener gráficos legibles
+                                    .where(account_id: @balance_sheet.account_id)
+                                    .where("recorded_at <= ?", @balance_sheet.recorded_at)
+                                    .order(recorded_at: :asc, id: :asc)
+
+    historical_sheets = if @historical_start_date
+      historical_sheets.where("recorded_at >= ?", @historical_start_date.in_time_zone)
+    else
+      historical_sheets.last(12)
+    end
 
     labels = historical_sheets.map { |bs| bs.recorded_at.strftime("%d/%m/%Y") }
     assets_data = historical_sheets.map(&:total_assets)

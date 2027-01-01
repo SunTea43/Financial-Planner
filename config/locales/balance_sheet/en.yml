@@ -43,6 +43,13 @@ en:
         destroy: "Delete"
       report:
         historical_behavior: "Historical Behavior"
+        history_filter:
+          start_date: "From"
+          apply: "Apply filter"
+          reset: "Reset"
+          hint: "Without a date, the latest 12 balance sheets are shown. Choose a date to see all balance sheets from that day up to the balance sheet being viewed."
+          invalid_date: "Enter a valid date on or before the balance sheet being viewed."
+          insufficient_data: "At least two balance sheets in the selected period are needed to show historical behavior."
         liquid_assets_section: "Liquid Assets"
         fixed_assets_section: "Fixed Assets"
         short_term_liabilities_section: "Short-Term Liabilities"

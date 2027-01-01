@@ -45,6 +45,13 @@ es:
         destroy: "Eliminar"
       report:
         historical_behavior: "Comportamiento Histórico"
+        history_filter:
+          start_date: "Desde"
+          apply: "Aplicar filtro"
+          reset: "Restablecer"
+          hint: "Sin fecha se muestran los últimos 12 balances. Elige una fecha para ver todos los balances desde ese día hasta el balance consultado."
+          invalid_date: "Ingresa una fecha válida que no sea posterior al balance consultado."
+          insufficient_data: "Se necesitan al menos dos balances en el período seleccionado para mostrar la evolución."
         liquid_assets_section: "Activos Líquidos"
         fixed_assets_section: "Activos Fijos"
         short_term_liabilities_section: "Pasivos a Corto Plazo"
